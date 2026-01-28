@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>そららメモ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* 子ども向けの丸文字フォント */
+        body {
+            font-family: 'Kiwi Maru', 'Hiragino Maru Gothic Pro', sans-serif;
+            background: linear-gradient(180deg, #89f7fe 0%, #66a6ff 100%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* 雲のアニメーション */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            z-index: -1;
+            animation: float 20s infinite linear;
+        }
+        @keyframes float {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(100vw); }
+        }
+
+        /* ノート風のテキストエリア */
+        .notebook-paper {
+            background-color: #fff;
+            background-image: 
+                linear-gradient(90deg, transparent 39px, #abced4 39px, #abced4 41px, transparent 41px),
+                linear-gradient(#eee .1em, transparent .1em);
+            background-size: 100% 2em; /* 行の高さ */
+            line-height: 2em;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* ボタンのぷにぷに感 */
+        .btn-bounce {
+            transition: transform 0.1s;
+        }
+        .btn-bounce:active {
+            transform: scale(0.95);
+        }
+
+        /* モーダルウィンドウ */
+        .modal-overlay {
+            background-color: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 relative">
+
+    <!-- 背景の雲 (装飾) -->
+    <div class="cloud w-32 h-32 top-10 left-0 opacity-80" style="animation-duration: 25s;"></div>
+    <div class="cloud w-24 h-24 top-40 left-10 opacity-60" style="animation-duration: 35s;"></div>
+    <div class="cloud w-40 h-40 bottom-20 right-10 opacity-70" style="animation-duration: 30s;"></div>
+
+    <!-- メインエリア -->
+    <main class="w-full max-w-3xl flex flex-col h-[90vh] gap-4">
+        
+        <!-- タイトル -->
+        <header class="text-center py-4 bg-white/90 rounded-2xl shadow-lg border-4 border-white">
+            <h1 class="text-3xl md:text-4xl font-bold text-sky-500 tracking-wider">
+                ☁️ そららメモ ☁️
+            </h1>
+        </header>
+
+        <!-- メモ入力エリア -->
+        <div class="flex-grow relative w-full bg-white rounded-3xl p-2 border-4 border-white shadow-xl overflow-hidden">
+            <textarea 
+                id="memoArea" 
+                class="notebook-paper w-full h-full p-6 text-xl md:text-2xl text-gray-700 resize-none focus:outline-none"
+                placeholder="ここに もじを かいてね..."
+                spellcheck="false"
+            ></textarea>
+        </div>
+
+        <!-- ボタンエリア -->
+        <div class="grid grid-cols-2 gap-4 h-20">
+            <!-- けすボタン -->
+            <button onclick="showClearConfirm()" class="btn-bounce bg-red-400 hover:bg-red-500 text-white rounded-2xl border-b-8 border-red-600 active:border-b-0 active:translate-y-2 shadow-lg flex items-center justify-center gap-2 group transition-all">
+                <span class="text-3xl group-hover:rotate-12 transition-transform">🗑️</span>
+                <span class="text-2xl font-bold">けす</span>
+            </button>
+
+            <!-- のこすボタン -->
+            <button onclick="saveMemo()" class="btn-bounce bg-green-400 hover:bg-green-500 text-white rounded-2xl border-b-8 border-green-600 active:border-b-0 active:translate-y-2 shadow-lg flex items-center justify-center gap-2 group transition-all">
+                <span class="text-3xl group-hover:-rotate-12 transition-transform">📥</span>
+                <span class="text-2xl font-bold">のこす</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- けすときの かくにん (モーダル) -->
+    <div id="clearModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-sm w-full border-8 border-orange-300 text-center animate-[bounce_0.5s]">
+            <div class="text-6xl mb-4">😲</div>
+            <h2 class="text-2xl font-bold text-gray-700 mb-2">ぜんぶ きえるよ？</h2>
+            <p class="text-gray-500 mb-6">かいたものを けしても いいかな？</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="closeModal('clearModal')" class="flex-1 py-3 px-6 bg-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-300">
+                    だめ！
+                </button>
+                <button onclick="clearMemo()" class="flex-1 py-3 px-6 bg-orange-400 rounded-xl text-white font-bold shadow-md hover:bg-orange-500">
+                    いいよ！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ほぞんしたときの メッセージ (モーダル) -->
+    <div id="saveModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-sm w-full border-8 border-sky-300 text-center">
+            <div class="text-6xl mb-4 animate-bounce">✨</div>
+            <h2 class="text-2xl font-bold text-sky-600 mb-2">できた！</h2>
+            <p class="text-gray-500 mb-6">メモを パソコンに のこしたよ。</p>
+            <button onclick="closeModal('saveModal')" class="w-full py-3 bg-sky-400 rounded-xl text-white font-bold shadow-md hover:bg-sky-500 text-xl">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <!-- エラーメッセージ (空っぽのとき) -->
+    <div id="emptyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-sm w-full border-8 border-gray-300 text-center">
+            <div class="text-6xl mb-4">🤔</div>
+            <h2 class="text-2xl font-bold text-gray-700 mb-2">まだ なにもないよ</h2>
+            <p class="text-gray-500 mb-6">なにか かいてから ボタンをおしてね。</p>
+            <button onclick="closeModal('emptyModal')" class="w-full py-3 bg-gray-400 rounded-xl text-white font-bold shadow-md hover:bg-gray-500 text-xl">
+                わかった
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const memoArea = document.getElementById('memoArea');
+
+        // ページを開いたらすぐに書けるようにする
+        window.onload = function() {
+            memoArea.focus();
+        };
+
+        // ファイルを保存する機能
+        function saveMemo() {
+            const text = memoArea.value;
+
+            // もし何も書いてなかったらエラーを出す
+            if (text.trim() === "") {
+                openModal('emptyModal');
+                return;
+            }
+
+            // 今日の日付を取得してファイル名にする (例: めも_2024-05-20.txt)
+            const now = new Date();
+            const dateStr = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
+            const fileName = "めも_" + dateStr + ".txt";
+
+            // ファイルを作る
+            const blob = new Blob([text], { type: "text/plain" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            
+            // ダウンロードを実行
+            link.click();
+            
+            // メモリを解放
+            URL.revokeObjectURL(link.href);
+
+            // 成功メッセージを表示
+            openModal('saveModal');
+        }
+
+        // 「けす」ボタンを押したときの確認
+        function showClearConfirm() {
+            if (memoArea.value.trim() === "") return; // 何もないときは反応しない
+            openModal('clearModal');
+        }
+
+        // 本当に消す処理
+        function clearMemo() {
+            memoArea.value = "";
+            closeModal('clearModal');
+            memoArea.focus();
+        }
+
+        // モーダルを開く
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        // モーダルを閉じる
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
